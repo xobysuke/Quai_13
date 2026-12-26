@@ -2614,9 +2614,8 @@ function villageView(){
  c.save();c.imageSmoothingEnabled=false
  c.drawImage(streetFloor(city),-200-cam,-420-cy)
  if(city&&cam<130){
-  const end=104-cam,y=Math.round(185*streetDepth-cy)
+  const y=Math.round(185*streetDepth-cy)
   railway(-45-cam,y,149)
-  box(end-7,y+2,5,14,ink);box(end-9,y+3,8,3,'#cb745b');box(end-9,y+10,8,3,'#cb745b')
  }
  const queue=[]
  function add(x,y,paint){if(x>cam-300&&x<cam+780)queue.push({x,y,paint})}
