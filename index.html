@@ -63,8 +63,40 @@ body.prologue{background:#000}body.prologue canvas{box-shadow:none}body.prologue
  #settings #defaults{margin-top:3px}
 }
 #fpsLimit{width:9em;color-scheme:dark}
+#touchPad{display:none}
+@media(any-pointer:coarse){
+ body{height:auto;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ main{width:100%;max-width:900px}
+ #stage{display:grid;justify-items:center;align-content:center}
+ #stage canvas{width:min(100%,115dvh);touch-action:manipulation}
+ #stage:fullscreen canvas{position:static;height:auto}
+ #home{z-index:3;min-height:100%;background:#100e20ed}
+ #home section{padding:10px 0}
+ #home p,#home h2{margin-bottom:8px}
+ #home button{min-height:44px;margin:6px 0}
+ footer{display:none}
+ #touchPad{display:flex;width:min(100%,560px);align-items:center;justify-content:space-evenly;gap:6px;padding:8px 4px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ #stage:has(#home:not([hidden])) #touchPad{visibility:hidden}
+ #touchPad button{min-width:44px;min-height:44px;margin:0;padding:4px;border:1px solid #736388;background:#19162e;color:#fff3db;border-radius:6px;font:bold 13px monospace;touch-action:none}
+ #touchPad button:active,#touchPad button.held{background:#514267;border-color:#ffd483}
+ .directions{display:grid;grid-template-columns:repeat(3,44px);gap:2px}
+ .directions button:first-child{grid-column:2}
+ .directions button:nth-child(2){grid-column:1}
+ .actions{display:grid;grid-template-columns:repeat(2,minmax(54px,auto));gap:3px}
+ #touchPad [data-key=" "]{color:#ffda90}
+ #touchMore{position:absolute;z-index:2;bottom:5px;right:4px;background:#14112b;border:2px solid #736388;padding:5px;max-width:100%}
+ #touchMore button{margin:2px}
+}
+@media(any-pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ main{max-width:none}
+ #stage{grid-template-columns:minmax(0,1fr) 146px}
+ #stage canvas{width:min(100%,160dvh)}
+ #touchPad{flex-direction:column;gap:4px}
+ #home{position:fixed;inset:0}
+ #home section{max-width:430px}
+}
 </style>
-<main><div id="stage"><canvas width="960" height="600" aria-label="Quai 13, jeu au clavier"></canvas>
+<main><div id="stage"><canvas width="960" height="600" aria-label="Quai 13, jeu au clavier ou au tactile"></canvas>
 <span id="fpsCounter" hidden>— FPS</span>
 <div id="home">
 <section id="welcome">
@@ -114,7 +146,13 @@ body.prologue{background:#000}body.prologue canvas{box-shadow:none}body.prologue
 <div style="color:#bab2cf;font:14px monospace">Le compteur mesure les images calculées par le jeu, indépendamment des Hz de l’écran. Une limite élevée augmente la charge du processeur.</div>
 <button id="back">Reprendre · Échap</button>
 <button id="defaults">Réglages par défaut</button>
-</div></dialog></div>
+</div></dialog>
+<nav id="touchPad" aria-label="Commandes tactiles">
+<div class="directions">
+<button data-key="ArrowUp" aria-label="Haut">▲</button><button data-key="ArrowLeft" aria-label="Gauche">◀</button><button data-key="ArrowDown" aria-label="Bas">▼</button><button data-key="ArrowRight" aria-label="Droite">▶</button>
+</div><div class="actions"><button data-key=" ">Agir</button><button data-key="Shift">Sprint</button><button data-key="Tab">Sac</button><button id="touchToggle" aria-expanded="false" aria-controls="touchMore">Menu</button></div>
+<div id="touchMore" hidden><button data-key="m">Carte</button><button data-key="c">Talents</button><button data-key="b">Carnet</button><button data-key="o">Réglages</button><button id="touchClose">Fermer</button></div>
+</nav></div>
 <footer><span><b>← ↑ ↓ →</b> ou ZQSD · marcher</span><span><b>Maj (Shift)</b> · sprinter</span><span><b>Entrée / Espace</b> · agir</span><span><b>Tab</b> · inventaire</span><button id="prefs"><b>Échap</b> · réglages</button><button id="mapButton" aria-keyshortcuts="M">M · carte</button><button id="skills" aria-keyshortcuts="C"><b>C</b> · compétences</button><button id="fieldGuide" aria-keyshortcuts="B"><b>B</b> · carnet</button><button id="sound">♪ Son activé</button><button id="full" aria-keyshortcuts="F">⛶ Plein écran (F)</button></footer></main>
 <script>
 const display=document.querySelector('canvas')
@@ -3226,7 +3264,7 @@ async function toggleScreen(){
  }catch{screenButton.textContent='Plein écran indisponible · Essaie F11'}
 }
 screenButton.onclick=()=>{screenButton.blur();toggleScreen()}
-onkeydown=e=>{
+function handleGameKey(e){
  if(e.ctrlKey||e.altKey||e.metaKey)return
  if(!settings.open&&introTime<introDuration&&!['Escape','f','F','o','O'].includes(e.key)){e.preventDefault();return}
  if(!settings.open&&mode==='home'){
@@ -3288,6 +3326,52 @@ onkeydown=e=>{
  else if(mode==='menu'&&['arrowleft','arrowright','q','d','a'].includes(k)){
  choice=(choice+(['arrowleft','q','a'].includes(k)?3:1))%4;note(330)}
 }
+onkeydown=handleGameKey
+const pad=el('touchPad'),touchKeys=new Map()
+function closeTouchMenu(){
+ el('touchMore').hidden=true
+ el('touchToggle').setAttribute('aria-expanded','false')
+}
+function touchCommand(key,target){
+ handleGameKey({key,target,repeat:false,preventDefault(){}})
+}
+function releaseTouch(e){
+ const press=touchKeys.get(e.pointerId)
+ if(!press)return
+ touchKeys.delete(e.pointerId)
+ if(![...touchKeys.values()].some(p=>p.button===press.button)){
+  K[press.key.toLowerCase()]=false
+  press.button.classList.remove('held')
+ }
+}
+pad.addEventListener('pointerdown',e=>{
+ const button=e.target.closest('button[data-key]')
+ if(!button||!el('home').hidden||settings.open)return
+ e.preventDefault()
+ const key=button.dataset.key
+ if(el('touchMore').contains(button))closeTouchMenu()
+ if(!el('touchMore').hidden)return
+ pad.setPointerCapture(e.pointerId)
+ touchKeys.set(e.pointerId,{key,button})
+ button.classList.add('held')
+ touchCommand(key,button)
+})
+for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,releaseTouch)
+function clearTouch(){
+ for(const pointerId of [...touchKeys.keys()])releaseTouch({pointerId})
+ closeTouchMenu()
+}
+window.addEventListener('blur',clearTouch)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTouch()})
+el('touchToggle').onclick=()=>{
+ const open=el('touchMore').hidden
+ el('touchMore').hidden=!open
+ el('touchToggle').setAttribute('aria-expanded',String(open))
+}
+el('touchClose').onclick=closeTouchMenu
+display.addEventListener('pointerup',e=>{
+ if(e.pointerType==='touch'&&!bagOpen&&!treeOpen&&!guideOpen&&!mapOpen&&['prologue','talk','dead'].includes(mode))touchCommand(' ',display)
+})
 onkeyup=e=>K[e.key.toLowerCase()]=false
 onblur=()=>Object.keys(K).forEach(k=>K[k]=false)
 function clamp(v,l,h){return Math.max(l,Math.min(v,h))}
