@@ -1073,21 +1073,25 @@ function station(){
  stationFloor()
  platformActors()
 }
-function trainCars(){
- // The two rails run across the whole platform, including the gaps between cars.
- box(0,164,480,17,'#302b40')
+function railway(x,y,width,offset=0){
+ c.save();c.translate(x,y-164);c.beginPath();c.rect(0,164,width,17);c.clip();c.translate(-offset,0)
+ box(0,164,width+offset,17,'#302b40')
  for(let i=0;i<180;i++){
-  const x=i*113%480,y=165+(i*7%16)
+  const x=i*113%(width+14),y=165+(i*7%16)
   box(x,y,1+i%3,1,i%3?'#51485b':'#6d6072')
  }
- for(let x=-3;x<480;x+=14){
+ for(let x=-3;x<width+offset;x+=14){
   box(x,165,5,16,'#3b2932');box(x,165,4,15,'#855849')
   box(x,167,1,11,'#aa7861')
  }
  for(const y of [168,175]){
-  box(0,y,480,3,'#494353');box(0,y,480,1,'#c7c4d2')
-  for(let x=0;x<480;x+=14)box(x,y+2,2,1,'#998998')
+  box(0,y,width+offset,3,'#494353');box(0,y,width+offset,1,'#c7c4d2')
+  for(let x=0;x<width+offset;x+=14)box(x,y+2,2,1,'#998998')
  }
+ c.restore()
+}
+function trainCars(){
+ railway(0,164,480)
  for(let x=-162;x<480;x+=162){
  
  box(x,124,159,44,ink);box(x+4,120,151,5,'#62558b');box(x+2,126,155,37,'#342950')
@@ -1444,7 +1448,7 @@ function loading(){
  for(let j=0;j<35;j++)box(x-j,108+i%3*13+j*2,j*2,36,ink)
  }
  box(0,177,480,123,ink)
- for(let i=0;i<24;i++)box(i*22-Math.floor(p*650)%22,171,14,9,'#806393')
+ railway(0,162,480,Math.floor(p*650)%14)
  for(let i=0;i<3;i++){
  let x=70+i*114
  frame(x,126,112,42,'#9979bd')
@@ -1629,12 +1633,17 @@ const locals=[
  ['Alba',725,1110,237,34,'#c38be8','Tu entends le marteau de Brune ?','Je cale mes pas sur ses coups. Un, deux…','La cloche et le marteau jouent ensemble !'],
  ['Gaspard',1000,1420,256,17,'#bb7951','Je cherche une pièce percée, pour ma collection.','Milo en avait une, au marché.','La cloche réparée ? Ça vaut bien ma pièce.'],
  ['Iris',1380,1780,240,40,'#70bc81','J’ai trouvé une piste sous le beffroi.','Une seule personne et deux séries de traces.','Les arbres derrière la cloche ont ouvert les yeux.'],
- ['Rémi',1570,1802,260,20,'#768ce2','Je compte les pavés de cette place.','Tu viens de marcher sur le numéro cent douze.','J’ai perdu le compte au premier coup de cloche !']
+ ['Rémi',1570,1802,260,20,'#768ce2','Je compte les pavés de cette place.','Tu viens de marcher sur le numéro cent douze.','J’ai perdu le compte au premier coup de cloche !'],
+ ['Suzon',42,159,253,17,'#dca366','Je vends des marrons chauds à la descente du train.','Prends celui-là. Il te réchauffera les doigts.','Avec la cloche, même les clients endormis se réveillent.'],
+ ['Basile',221,384,280,23,'#7595c2','Première livraison du matin : six paniers pour Milo.','Il en manque un ? Ah oui. Je suis assis dessus.','Milo a enfin compté ses six paniers.'],
+ ['Alix',24,154,263,19,'#83bcad','Je reconnais ce train au bruit de la dernière roue.','Écoute bien après le grand clac. Elle fait tic !','Je l’entends encore, même avec la cloche.'],
+ ['Clovis',175,286,274,24,'#c99869','Je porte les valises. Celle-ci ronronne.','Si son propriétaire la réclame, demande-lui son nom. Au chat.','Le chat a décidé de rentrer à pied.'],
+ ['Zélie',346,438,261,16,'#c281af','Je dessine les voyageurs pendant leur attente.','Tu peux bouger. Je n’ai pas encore fait tes pieds.','J’ai rempli mon carnet. Il me reste la couverture !']
 ].map(([name,lo,hi,y,speed,color,one,two,end],id)=>{
  const startX=lo+(hi-lo)*(.22+.12*(id%4))
  const [first,last]=id%2?[lo,hi]:[hi,lo]
- const lane=[284,220,286,222,287,226][id]
- return {name,id,startX,startY:y,startDir:id%2?-2:2,speed,color,one,two,end,
+ const lane=[284,220,286,222,287,226,228,249,286,247,283][id]
+ return {name,id,platform:id>=8,startX,startY:y,startDir:id%2?-2:2,speed,color,one,two,end,
   route:[[first,y],[first,lane],[last,lane],[last,y]]}
 })
 let chatting=null,workTime=0
@@ -1663,22 +1672,24 @@ function patrol(p,dt,playerX){
  }
 }
 function moveLocals(dt){
- if(room<3||room>5)return
+ if(room<2||room>5)return
  if(mode==='walk')workTime+=dt
- for(const p of locals)patrol(p,dt,(room-3)*sectionWidth+px)
+ for(const p of locals)if(p.platform===(room===2))patrol(p,dt,room===2?px:(room-3)*sectionWidth+px)
 }
 function passerby(){
- if(room<3||room>5)return null
- let found=null,best=room===5?31:Math.min(31,Math.hypot(px-[miloPose().a,270][room-3],py-218))
+ if(room<2||room>5)return null
+ if(room===2&&((!ticket&&Math.hypot(px-193,py-232)<30)||(cleared?Math.hypot(px-407,py-205)<46:Math.hypot(px-330,py-220)<42)))return null
+ let found=null,best=room===2||room===5?31:Math.min(31,Math.hypot(px-[miloPose().a,270][room-3],py-218))
  if(room===5&&peace)best=Math.min(best,Math.hypot(px-365,py-221))
  for(const p of locals){
- const dist=Math.hypot((room-3)*sectionWidth+px-p.x,py-p.y)
+ if(p.platform!==(room===2))continue
+ const dist=Math.hypot((room===2?px:(room-3)*sectionWidth+px)-p.x,py-p.y)
  if(dist<best){best=dist;found=p}
  }
  return found
 }
 function villager(p,a,b,portrait=false){
- const guest=!!p.pages,model=guest?p.id:15+p.id
+ const guest=!!p.pages,model=guest?p.id:15+p.id%6
  const moving=p.moving&&!portrait&&p!==chatting&&(!guest||mode==='walk')
  const dir=portrait?1:p.dir
  const clock=moving?p.phase:t+p.id*.43
@@ -2602,6 +2613,11 @@ function villageView(){
  const cam=Math.round(clamp(center-240,-40,2*sectionWidth+40)),cy=Math.round(py*streetDepth)-163
  c.save();c.imageSmoothingEnabled=false
  c.drawImage(streetFloor(city),-200-cam,-420-cy)
+ if(city&&cam<130){
+  const end=104-cam,y=Math.round(185*streetDepth-cy)
+  railway(-45-cam,y,149)
+  box(end-7,y+2,5,14,ink);box(end-9,y+3,8,3,'#cb745b');box(end-9,y+10,8,3,'#cb745b')
+ }
  const queue=[]
  function add(x,y,paint){if(x>cam-300&&x<cam+780)queue.push({x,y,paint})}
  // One continuous roof behind the clock and the two projecting wings.
@@ -2678,7 +2694,7 @@ function villageView(){
  box(-3,218,6,66,ink);box(-2,220,1,62,'#ab7770');box(-7,279,14,6,ink);lamp(0,212);glow(0,271,37)
  })
  }
- if(city)for(const p of locals)add(p.x,p.y,()=>villager(p,0,p.y))
+ for(const p of locals)if(p.platform===!city)add(p.x+(p.platform?2*sectionWidth:0),p.y,()=>villager(p,0,p.y))
  add(center,py,()=>{
  c.translate(0,py)
  c.fillStyle='#160f255e';c.beginPath();c.ellipse(4,0,15,4,0,0,7);c.fill()
