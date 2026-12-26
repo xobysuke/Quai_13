@@ -1069,7 +1069,7 @@ function station(){
  box(x,y,18,170-y,f);box(x+4,y-7,6,9,f)
  for(let k=0;k<6;k++)if((i+k)%3)box(x+3+k%2*8,y+5+Math.floor(k/2)*7,3,3,k%3?'#8560a0':gold)
  }
- trainCars()
+ railway(0,164,480)
  stationFloor()
  platformActors()
 }
@@ -1089,31 +1089,6 @@ function railway(x,y,width,offset=0){
   for(let x=0;x<width+offset;x+=14)box(x,y+2,2,1,'#998998')
  }
  c.restore()
-}
-function trainCars(){
- railway(0,164,480)
- for(let x=-162;x<480;x+=162){
- 
- box(x,124,159,44,ink);box(x+4,120,151,5,'#62558b');box(x+2,126,155,37,'#342950')
- box(x+2,163,155,4,'#e26556')
- for(let j=0;j<5;j++){
- let a=x+6+30*j;frame(a,131,25,24,ink);box(a+2,133,21,19,gold);box(a+2,133,21,6,'#ed9663')
- disc(a+9,148,4,'#76455d');box(a+6,150,10,3,'#76455d');box(a+15,133,2,20,ink)
- }
- }
- for(let x=0;x<480;x+=30){
- box(x,123,27,1,'#b592a0')
- }
- for(let car=0;car<480;car+=162){
-  for(const inset of [15,123]){
-   const axle=car+inset
-   box(axle-5,167,28,5,'#272232')
-   for(const wheel of [axle,axle+17]){
-    disc(wheel,171,4,ink);disc(wheel,171,3,'#61576a');disc(wheel,171,1,'#b1a3b6')
-   }
-   box(axle,169,18,2,'#44394b')
-  }
- }
 }
 function stationFloor(){
  box(0,181,480,119,'#30274c')
@@ -2207,7 +2182,7 @@ for(let city=0;city<2;city++){
  }
  if(!city||i!==2)lot(city,a+226,163,138,105,i===1&&city?80:63,city?i:0)
  else {lot(city,a+171,161,75,105,107,2);lot(city,a+309,161,75,105,107,2)}
- }else if(i===2)lot(city,a+240,181,480,88,68,'rail')
+ }else if(i===2)lot(city,a+240,181,480,24,1,'rail')
  if(i<2){
  if(city&&i===1)lot(city,a+575,119,78,32,1,'basin')
  else lot(city,a+570,121,112,99,69,city?1:0)
@@ -2297,6 +2272,7 @@ function streetFloor(city){
  }
  for(const o of lots[city]){
  const X=200+o.x,Y=420+o.y*streetDepth
+ if(o.kind==='rail')continue
  c.fillStyle='#100e3259';c.beginPath();c.ellipse(X+19,Y-3,o.kind==='tree'?34:o.w*.63,o.kind==='tree'?14:27,0,0,7);c.fill()
  }
  function mushroom(x,y,small){
@@ -2447,9 +2423,7 @@ function block(o,X,Y){
  c.drawImage(crown(o),-Math.round(width/2),-h,width,h)
  }else if(k==='rail'){
  c.translate(-240,-181)
- box(0,85,480,44,'#302840')
- for(let i=0;i<480;i+=12){box(i,88,11,36,'#62558b');box(i,89,11,2,'#ad92a7')}
- trainCars()
+ railway(0,164,480)
  }else{
  const left=-w/2,depth=d*streetDepth*.5
  c.drawImage(facade(o),left,-h)
