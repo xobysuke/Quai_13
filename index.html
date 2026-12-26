@@ -1090,9 +1090,14 @@ function railway(x,y,width,offset=0){
  }
  c.restore()
 }
+const trainLeft=145,trainRight=441,trainCenter=(trainLeft+trainRight)/2
+const boardingX=trainLeft+trainRight-407
 function platformTrain(){
- railway(0,164,480)
- // Leave the western end of the track clear, on the side facing the houses.
+ railway(trainLeft,164,trainRight-trainLeft)
+ drawTrain(0)
+}
+function drawTrain(offset){
+ c.save();c.translate(trainLeft+trainRight+offset,0);c.scale(-1,1)
  const steel='#53617a',edge='#91a5b7',teal='#30575c',brass='#d5a064'
  box(148,162,291,6,ink);box(270,157,12,5,steel)
  for(const x of [165,188,211,247,295,312,408,425]){
@@ -1109,8 +1114,7 @@ function platformTrain(){
  box(222,118,46,42,ink);box(225,120,40,37,teal);box(218,114,53,5,ink);box(220,114,49,2,edge)
  for(const x of [230,247]){frame(x,123,14,16,ink);box(x+2,125,10,12,gold);box(x+3,126,3,9,'#ffe9b7')}
  box(148,158,121,4,brass);box(151,159,115,1,'#f3c787')
- label('13',243,153,gold,10)
- // Passenger coach. Its door lines up with the boarding steps at x=407.
+ // Passenger coach and boarding door.
  box(278,125,161,39,ink);box(281,128,155,32,'#443451');box(276,121,165,6,steel);box(280,121,157,2,edge)
  for(const x of [285,311,337,363]){
   frame(x,132,22,16,ink);box(x+2,134,18,12,gold);box(x+2,134,18,3,'#df935f');box(x+10,134,2,12,steel)
@@ -1118,6 +1122,8 @@ function platformTrain(){
  box(281,153,155,3,brass)
  frame(393,128,29,36,steel);box(396,130,23,31,'#704956')
  box(398,132,19,14,gold);box(407,130,1,31,ink);box(414,151,3,2,brass)
+ c.restore()
+ label('13',trainLeft+trainRight-243+offset,153,gold,10)
 }
 function stationFloor(){
  box(0,181,480,119,'#30274c')
@@ -1143,9 +1149,9 @@ function stationFloor(){
 }
 function platformActors(){
  if(cleared){
- frame(389,127,37,56,gold);box(394,132,27,46,'#ffb35c')
- for(let i=0;i<3;i++)box(390-i*3,176+i*5,35+i*6,4,ink)
- glow(407,158,47);label('▼',407,112+Math.sin(t*4)*3,gold,15)
+ frame(boardingX-18,127,37,56,gold);box(boardingX-13,132,27,46,'#ffb35c')
+ for(let i=0;i<3;i++)box(boardingX-17-i*3,176+i*5,35+i*6,4,ink)
+ glow(boardingX,158,47);label('▼',boardingX,112+Math.sin(t*4)*3,gold,15)
  }else{
  box(310,218,40,5,ink);guard(330,220,2)
  }
@@ -1452,21 +1458,11 @@ function loading(){
  for(let j=0;j<35;j++)box(x-j,108+i%3*13+j*2,j*2,36,ink)
  }
  box(0,177,480,123,ink)
- railway(0,162,480,Math.floor(p*650)%14)
- for(let i=0;i<3;i++){
- let x=70+i*114
- frame(x,126,112,42,'#9979bd')
- for(let j=0;j<6;j++)box(x+6+17*j,132,13,16,gold)
- box(x,153,112,3,'#eb6959')
- for(let j of [16,94])disc(x+j,167,6,'#806393')
- }
- for(let i=0;i<3;i++){
- let a=70+i*114
- for(let k=0;k<6;k++)box(a+11+k*17,132,1,16,ink)
- for(let k of [16,94]){disc(a+k,167,4,ink);disc(a+k,167,2,gold)}
- }
+ railway(0,164,480,Math.floor(p*650)%14)
+ const offset=Math.round(-135+240*p*p)
+ drawTrain(offset)
  for(let i=0;i<52;i++)box(479-(i*73+p*510)%480,93+i*17%84,3,1,'#ffcd8377')
- glow(412,150,30)
+ glow(trainRight+offset,143,18)
  label('CHARGEMENT' + '.'.repeat(1+Math.floor(t*4)%3),240,222,white,18)
  box(135,238,210,4,'#423657');box(135,238,Math.floor(210*p),4,gold)
  label('Destination  •  Valbrume',240,267,blue,11)
@@ -1682,7 +1678,7 @@ function moveLocals(dt){
 }
 function passerby(){
  if(room<2||room>5)return null
- if(room===2&&((!ticket&&Math.hypot(px-193,py-232)<30)||(cleared?Math.hypot(px-407,py-205)<46:Math.hypot(px-330,py-220)<42)))return null
+ if(room===2&&((!ticket&&Math.hypot(px-193,py-232)<30)||(cleared?Math.hypot(px-boardingX,py-205)<46:Math.hypot(px-330,py-220)<42)))return null
  let found=null,best=room===2||room===5?31:Math.min(31,Math.hypot(px-[miloPose().a,270][room-3],py-218))
  if(room===5&&peace)best=Math.min(best,Math.hypot(px-365,py-221))
  for(const p of locals){
@@ -2211,7 +2207,7 @@ for(let city=0;city<2;city++){
  }
  if(!city||i!==2)lot(city,a+226,163,138,105,i===1&&city?80:63,city?i:0)
  else {lot(city,a+171,161,75,105,107,2);lot(city,a+309,161,75,105,107,2)}
- }else if(i===2)lot(city,a+240,181,480,24,1,'rail')
+ }else if(i===2)lot(city,a+trainCenter,181,trainRight-trainLeft,24,1,'rail')
  if(i<2){
  if(city&&i===1)lot(city,a+575,119,78,32,1,'basin')
  else lot(city,a+570,121,112,99,69,city?1:0)
@@ -2451,7 +2447,7 @@ function block(o,X,Y){
  const width=Math.round(h*65/84)
  c.drawImage(crown(o),-Math.round(width/2),-h,width,h)
  }else if(k==='rail'){
- c.translate(-240,-181)
+ c.translate(-trainCenter,-181)
  platformTrain()
  }else{
  const left=-w/2,depth=d*streetDepth*.5
@@ -2892,7 +2888,7 @@ function near(){
  return Math.hypot(px-[miloPose().a,270][i],py-218)<46?'Parler à '+['Milo','Brune'][i]:''
  }
  if(room===2&&!ticket&&Math.hypot(px-193,py-232)<30)return 'Ramasser le billet doré'
- if(room===2&&cleared)return Math.hypot(px-407,py-205)<46?(ticket?'Monter dans le train':'Vérifier la porte'):''
+ if(room===2&&cleared)return Math.hypot(px-boardingX,py-205)<46?(ticket?'Monter dans le train':'Vérifier la porte'):''
  if(room===0)return Math.hypot(px-240,py-216)<36?'Lire le panneau':''
  if(room===1)return Math.hypot(px-240,py-209)<52?'Parler à Agnès':''
  return Math.hypot(px-330,py-220)<42?'Parler au contrôleur':''}
