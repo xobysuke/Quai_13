@@ -1074,9 +1074,23 @@ function station(){
  platformActors()
 }
 function trainCars(){
+ // The two rails run across the whole platform, including the gaps between cars.
+ box(0,164,480,17,'#302b40')
+ for(let i=0;i<180;i++){
+  const x=i*113%480,y=165+(i*7%16)
+  box(x,y,1+i%3,1,i%3?'#51485b':'#6d6072')
+ }
+ for(let x=-3;x<480;x+=14){
+  box(x,165,5,16,'#3b2932');box(x,165,4,15,'#855849')
+  box(x,167,1,11,'#aa7861')
+ }
+ for(const y of [168,175]){
+  box(0,y,480,3,'#494353');box(0,y,480,1,'#c7c4d2')
+  for(let x=0;x<480;x+=14)box(x,y+2,2,1,'#998998')
+ }
  for(let x=-162;x<480;x+=162){
  
- box(x,124,159,61,ink);box(x+4,120,151,5,'#62558b');box(x+2,126,155,48,'#342950')
+ box(x,124,159,44,ink);box(x+4,120,151,5,'#62558b');box(x+2,126,155,37,'#342950')
  box(x+2,163,155,4,'#e26556')
  for(let j=0;j<5;j++){
  let a=x+6+30*j;frame(a,131,25,24,ink);box(a+2,133,21,19,gold);box(a+2,133,21,6,'#ed9663')
@@ -1085,8 +1099,16 @@ function trainCars(){
  }
  for(let x=0;x<480;x+=30){
  box(x,123,27,1,'#b592a0')
- for(let j=0;j<3;j++)box(x+6,170+j*3,14,1,ink)
- box(x+24,171,2,2,gold)
+ }
+ for(let car=0;car<480;car+=162){
+  for(const inset of [15,123]){
+   const axle=car+inset
+   box(axle-5,167,28,5,'#272232')
+   for(const wheel of [axle,axle+17]){
+    disc(wheel,171,4,ink);disc(wheel,171,3,'#61576a');disc(wheel,171,1,'#b1a3b6')
+   }
+   box(axle,169,18,2,'#44394b')
+  }
  }
 }
 function stationFloor(){
